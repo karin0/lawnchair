@@ -52,6 +52,7 @@ import com.android.launcher3.widget.picker.model.data.WidgetPickerData;
 import java.net.URISyntaxException;
 import java.util.Arrays;
 
+import app.lawnchair.FrozenApps;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 
@@ -544,6 +545,9 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
             // If we're here check for an intent
             Intent intent = mItemInfo.getIntent();
             if (intent != null) {
+                if (!FrozenApps.unfreeze(view.getContext(), mItemInfo)) {
+                    return;
+                }
                 if (intent.getPackage() == null) {
                     intent.setPackage(mItemInfo.getTargetPackage());
                 }

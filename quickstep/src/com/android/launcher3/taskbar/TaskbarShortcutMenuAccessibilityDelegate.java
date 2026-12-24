@@ -43,6 +43,8 @@ import com.android.wm.shell.shared.bubbles.BubbleAnythingFlagHelper;
 
 import java.util.List;
 
+import app.lawnchair.FrozenApps;
+
 /**
  * Accessibility delegate for the Taskbar. This provides an accessible interface for taskbar
  * features.
@@ -91,6 +93,8 @@ public class TaskbarShortcutMenuAccessibilityDelegate
     protected boolean performAction(View host, ItemInfo item, int action, boolean fromKeyboard) {
         if (action == DEEP_SHORTCUTS) {
             mContext.showPopupMenuForIcon((BubbleTextView) host);
+            return true;
+        } else if (!FrozenApps.unfreeze(mContext, item)) {
             return true;
         } else if (action == CREATE_APPLICATION_BUBBLE) {
             if (item.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT

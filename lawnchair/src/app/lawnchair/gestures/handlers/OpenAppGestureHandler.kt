@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.os.UserHandle
 import androidx.core.content.getSystemService
+import app.lawnchair.FrozenApps
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.util.ComponentKeySerializer
 import app.lawnchair.util.IntentSerializer
@@ -22,6 +23,7 @@ class OpenAppGestureHandler(
         when (target) {
             is OpenAppTarget.App -> {
                 val key = target.key
+                if (!FrozenApps.unfreeze(launcher, key)) return
                 launcher.getSystemService<LauncherApps>()?.startMainActivity(
                     key.componentName,
                     key.user,

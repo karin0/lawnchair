@@ -69,6 +69,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import app.lawnchair.FrozenApps;
 import app.lawnchair.deck.LawndeckManager;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -296,8 +297,8 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                                     infoUpdated = true;
                                 }
                             } else if (isTargetValid) {
-                                isTargetValid = context.getSystemService(LauncherApps.class)
-                                        .isActivityEnabled(cn, mUser);
+                                isTargetValid = FrozenApps.isActivityEnabled(
+                                        context, cn, mUser);
                             }
 
                             if (!isTargetValid && (itemInfo.hasStatusFlag(
@@ -331,7 +332,9 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                                 itemInfo.status = WorkspaceItemInfo.DEFAULT;
                                 infoUpdated = true;
                             }
-                        } else if (isNewApkAvailable && removedComponents.contains(cn)) {
+                        } else if (isNewApkAvailable && removedComponents.contains(cn)
+                                && activitiesLists.get(packageName).stream()
+                                        .noneMatch(a -> a.getComponentName().equals(cn))) {
                             if (updateWorkspaceItemIntent(context, itemInfo, packageName)) {
                                 infoUpdated = true;
                             }
@@ -367,6 +370,11 @@ public class PackageUpdatedTask implements ModelUpdateTask {
                                 if (activities != null && !activities.isEmpty()) {
                                     itemInfo.setNonResizeable(ApiWrapper.INSTANCE.get(context)
                                             .isNonResizeableActivity(activities.get(0)));
+                                    itemInfo.setFrozen(
+                                            !activities.get(0).getApplicationInfo().enabled);
+                                }
+                                if (FrozenApps.isInstalled(context, packageName, mUser)) {
+                                    forceKeepShortcuts.add(itemInfo.id);
                                 }
                                 iconCache.getTitleAndIcon(
                                         itemInfo, itemInfo.getMatchingLookupFlag());

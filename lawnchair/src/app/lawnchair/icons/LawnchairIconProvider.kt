@@ -15,7 +15,6 @@ import android.content.Intent.ACTION_TIME_TICK
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.ComponentInfo
-import android.content.pm.LauncherApps
 import android.content.pm.PackageItemInfo
 import android.content.res.Resources
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -26,6 +25,7 @@ import android.os.UserManager
 import android.util.ArrayMap
 import android.util.Log
 import androidx.core.content.getSystemService
+import app.lawnchair.FrozenApps
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
@@ -34,7 +34,6 @@ import app.lawnchair.icons.picker.IconType
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.util.MultiSafeCloseable
 import app.lawnchair.util.isPackageInstalled
-import app.lawnchair.util.requireSystemService
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ApplicationContext
@@ -128,8 +127,7 @@ class LawnchairIconProvider @Inject constructor(
 
     private fun resolveLaunchComponent(packageName: String, user: UserHandle): ComponentName? {
         return try {
-            val launcherApps: LauncherApps = context.requireSystemService()
-            launcherApps.getActivityList(packageName, user).firstOrNull()?.componentName
+            FrozenApps.getActivityList(context, packageName, user).firstOrNull()?.componentName
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to resolve launch component for $packageName user=$user", t)
             null

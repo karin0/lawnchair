@@ -68,6 +68,8 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import app.lawnchair.FrozenApps;
+
 /**
  * Implements interfaces required to show and allow interacting with a PopupContainerWithArrow.
  * Controls the long-press menu on Taskbar and AllApps icons.
@@ -426,6 +428,10 @@ public class TaskbarPopupController implements TaskbarControllers.LoggableTaskba
                  super.onClick(view);
                  return;
              }
+
+            if (!FrozenApps.unfreeze(mTarget, mItemInfo)) {
+                return;
+            }
 
             // - Immediately launch split with the running app
             Pair<InstanceId, com.android.launcher3.logging.InstanceId> instanceIds =

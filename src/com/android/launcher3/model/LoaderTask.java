@@ -120,6 +120,8 @@ import java.util.stream.Collectors;
 import javax.inject.Named;
 import javax.inject.Provider;
 
+import app.lawnchair.FrozenApps;
+
 /**
  * Runnable for the thread that loads the contents of the launcher:
  *   - workspace icons
@@ -618,7 +620,7 @@ public class LoaderTask implements Runnable {
             // Query for the set of apps
             List<LauncherActivityInfo> apps;
             try {
-                apps = mLauncherApps.getActivityList(null, user);
+                apps = FrozenApps.getActivityList(mContext, null, user);
             } catch (SecurityException e) {
                 // Lawnchair-Note: Android 17 QPR2 Beta 3 crash when accessing activity list with null pkgName for non-Main user
                 // Ref: https://issuetracker.google.com/issues/547643926

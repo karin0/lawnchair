@@ -59,9 +59,10 @@ import com.android.launcher3.model.data.WorkspaceItemInfo;
 
 import java.net.URISyntaxException;
 import java.util.List;
-import java.util.Objects;
 
 import javax.inject.Inject;
+
+import app.lawnchair.FrozenApps;
 
 /**
  * Utility methods using package manager
@@ -81,14 +82,10 @@ public class PackageManagerHelper {
     @NonNull
     private final PackageManager mPm;
 
-    @NonNull
-    private final LauncherApps mLauncherApps;
-
     @Inject
     public PackageManagerHelper(@ApplicationContext final Context context) {
         mContext = context;
         mPm = context.getPackageManager();
-        mLauncherApps = Objects.requireNonNull(context.getSystemService(LauncherApps.class));
     }
 
     /**
@@ -122,7 +119,7 @@ public class PackageManagerHelper {
     @Nullable
     public LauncherActivityInfo getAppLaunchInfo(@Nullable final String pkg,
             @NonNull final UserHandle user) {
-        List<LauncherActivityInfo> activities = mLauncherApps.getActivityList(pkg, user);
+        List<LauncherActivityInfo> activities = FrozenApps.getActivityList(mContext, pkg, user);
         return activities.isEmpty() ? null : activities.get(0);
     }
 

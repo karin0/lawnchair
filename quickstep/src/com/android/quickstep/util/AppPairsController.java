@@ -84,6 +84,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import app.lawnchair.FrozenApps;
+
 /**
  * Controller class that handles app pair interactions: saving, modifying, deleting, etc.
  * <br>
@@ -513,6 +515,9 @@ public class AppPairsController {
             ItemInfo app,
             @StagePosition int side
     ) {
+        if (!FrozenApps.unfreeze(context, app)) {
+            return;
+        }
         LauncherApps launcherApps = context.getSystemService(LauncherApps.class);
 
         // Set up to log app pair launch event

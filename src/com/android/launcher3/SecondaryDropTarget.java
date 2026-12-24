@@ -21,7 +21,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.LauncherActivityInfo;
-import android.content.pm.LauncherApps;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
@@ -47,6 +46,8 @@ import com.android.launcher3.util.ApplicationInfoWrapper;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 
 import java.net.URISyntaxException;
+
+import app.lawnchair.FrozenApps;
 
 /**
  * Drop target which provides a secondary option for an item.
@@ -204,8 +205,7 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
             user = item.user;
         }
         if (intent != null) {
-            LauncherActivityInfo info = context.getSystemService(LauncherApps.class)
-                    .resolveActivity(intent, user);
+            LauncherActivityInfo info = FrozenApps.resolveActivity(context, intent, user);
             if (info != null
                     && (info.getApplicationInfo().flags & ApplicationInfo.FLAG_SYSTEM) == 0) {
                 return info.getComponentName();

@@ -87,6 +87,7 @@ import com.android.launcher3.statehandlers.BaseDepthController;
 import com.android.launcher3.util.ActivityOptionsWrapper;
 import com.android.launcher3.util.ApplicationInfoWrapper;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
+import com.android.launcher3.util.PackageManagerHelper;
 import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SplitConfigurationOptions;
@@ -97,6 +98,8 @@ import com.android.launcher3.util.WeakCleanupSet;
 import com.android.launcher3.widget.picker.model.WidgetPickerDataProvider;
 
 import java.util.List;
+
+import app.lawnchair.FrozenApps;
 
 /**
  * An interface to be used along with a context for various activities in Launcher. This allows a
@@ -481,6 +484,10 @@ public interface ActivityContext extends SavedStateRegistryOwner {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (v != null) {
             intent.setSourceBounds(Utilities.getViewBounds(v));
+        }
+        if (PackageManagerHelper.isLauncherAppTarget(intent)
+                && !FrozenApps.unfreeze(context, item)) {
+            return null;
         }
         try {
             if (isShortcut) {

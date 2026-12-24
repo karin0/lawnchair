@@ -20,6 +20,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.WindowManager
 import android.widget.FrameLayout
+import app.lawnchair.FrozenApps
 import com.android.launcher3.DropTarget.DragObject
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
@@ -189,6 +190,7 @@ class DragToBubbleController(private val context: Context, bubbleBarContainer: F
                 }
                 val itemIntent: Intent = itemInfo.intent ?: return false
                 val packageName = itemIntent.component?.packageName ?: return false
+                if (!FrozenApps.unfreeze(context, itemInfo)) return false
                 itemIntent.setPackage(packageName)
                 systemUiProxy.showAppBubble(itemIntent, itemInfo.user, location)
                 return true

@@ -13,6 +13,15 @@ The local search mode finds apps, shortcuts and settings pages by the labels tha
 - The Fuzzy search option shows the approximate matches of upstream only when no app matches otherwise. They often include unrelated apps, and a second app result would hide the shortcuts of the only matching app.
 - The app-only search mode keeps the matching of upstream.
 
+## Frozen apps
+
+An app that is disabled as a whole, for example by [Hail](https://github.com/aistra0528/Hail), appears in the drawer, on the home screen and in search like an enabled one, with a snowflake badge on its icon. Opening it enables it first. `FrozenApps.kt` holds the lookups that also return these apps, and an upstream file calls it wherever it would ask `LauncherApps`, which hides them.
+
+- Enabling an app needs the permission `CHANGE_COMPONENT_ENABLED_STATE`, which only a privileged app can hold. QuickSwitch installs the launcher as one and allows the permissions that the APK declares at that time, so run it again after installing an APK that declares a new one. While the permission is missing, frozen apps are still shown and opening one only explains the problem, since hiding them would delete their home screen icons for good.
+- Disabled system apps are left out of the drawer and search, since they were usually turned off by the ROM or to get rid of them. Their home screen icons stay.
+- The system drops the shortcuts and widgets of an app when it is disabled, so they also disappear from the home screen.
+- A frozen app is a real `LauncherActivityInfo`, built with a hidden constructor, so the icon cache, icon packs and custom names treat it like any other app. The constructor can change with an Android release. On a release where it differs, frozen apps disappear from the drawer and search, and their home screen icons stay but cannot open them, so check its arguments when a new release comes out. Its signature is in the `framework.jar` of a device.
+
 ## Building
 
 The release build has its own application id, so that it can be installed beside the official one.

@@ -18,7 +18,6 @@ package app.lawnchair.util
 
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
-import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.os.Handler
 import android.util.Log
@@ -28,6 +27,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import app.lawnchair.FrozenApps
 import com.android.launcher3.AppFilter
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.Utilities
@@ -48,25 +48,21 @@ fun appsState(
     val appsState = remember { mutableStateOf(emptyList<App>()) }
     DisposableEffect(Unit) {
         Utilities.postAsyncCallback(Handler(MODEL_EXECUTOR.looper)) {
-            val launcherApps = context.getSystemService(LauncherApps::class.java)
-
-            if (launcherApps != null) {
-                appsState.value = UserCache.INSTANCE.get(context).userProfiles.asSequence()
-                    .flatMap {
-                        try {
-                            launcherApps.getActivityList(null, it)
-                        } catch (e: SecurityException) {
-                            // Lawnchair-Note: Android 17 QPR2 Beta 3 crash when accessing activity list with null pkgName for non-Main user
-                            // Ref: https://issuetracker.google.com/issues/547643926
-                            Log.e("LC-AppsList", "Failed to get activity list for user $it", e)
-                            emptyList()
-                        }
+            appsState.value = UserCache.INSTANCE.get(context).userProfiles.asSequence()
+                .flatMap {
+                    try {
+                        FrozenApps.getActivityList(context, null, it)
+                    } catch (e: SecurityException) {
+                        // Lawnchair-Note: Android 17 QPR2 Beta 3 crash when accessing activity list with null pkgName for non-Main user
+                        // Ref: https://issuetracker.google.com/issues/547643926
+                        Log.e("LC-AppsList", "Failed to get activity list for user $it", e)
+                        emptyList()
                     }
-                    .filter { filter.shouldShowApp(it.componentName) }
-                    .map { App(context, it) }
-                    .sortedWith(comparator)
-                    .toList()
-            }
+                }
+                .filter { filter.shouldShowApp(it.componentName) && FrozenApps.isListed(it) }
+                .map { App(context, it) }
+                .sortedWith(comparator)
+                .toList()
         }
         onDispose { }
     }

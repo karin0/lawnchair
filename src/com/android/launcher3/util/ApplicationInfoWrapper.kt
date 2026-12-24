@@ -27,6 +27,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.os.UserHandle
+import app.lawnchair.FrozenApps
 import com.android.launcher3.Flags.enableSupportForArchiving
 import com.android.launcher3.Utilities.ATLEAST_V
 import kotlin.LazyThreadSafetyMode.NONE
@@ -47,9 +48,9 @@ class ApplicationInfoWrapper(provider: () -> ApplicationInfo?) {
             ctx.getSystemService(LauncherApps::class.java)
                 ?.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES, user)
                 ?.let { ai ->
-                    // its enabled and (either installed or archived)
+                    // its enabled or frozen, and (either installed or archived)
                     if (
-                        ai.enabled &&
+                        (ai.enabled || FrozenApps.isFrozen(ai)) &&
                             (ai.flags.and(FLAG_INSTALLED) != 0 ||
                                 (ATLEAST_V && enableSupportForArchiving() && ai.isArchived))
                     ) {

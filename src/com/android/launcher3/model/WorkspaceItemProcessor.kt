@@ -28,6 +28,7 @@ import android.text.TextUtils
 import android.util.Log
 import android.util.LongSparseArray
 import android.util.SparseArray
+import app.lawnchair.FrozenApps
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
@@ -227,6 +228,15 @@ class WorkspaceItemProcessor(
         }
         val appInfoWrapper = ApplicationInfoWrapper(context, targetPkg, c.user)
         var validTarget = launcherApps.isPackageEnabled(targetPkg, c.user)
+        // The system drops the shortcuts of a disabled app, so only the app itself is kept.
+        if (
+            !validTarget &&
+                c.itemType == Favorites.ITEM_TYPE_APPLICATION &&
+                FrozenApps.isInstalled(context, targetPkg, c.user)
+        ) {
+            validTarget = true
+            allowMissingTarget = true
+        }
 
         // If it's a deep shortcut, we'll use pinned shortcuts to restore it
         if (cn != null && validTarget && (c.itemType != Favorites.ITEM_TYPE_DEEP_SHORTCUT)) {
@@ -235,7 +245,7 @@ class WorkspaceItemProcessor(
             // If the component is already present
             val isActivityEnabled =
                 try {
-                    launcherApps.isActivityEnabled(cn, c.user)
+                    FrozenApps.isActivityEnabled(context, cn, c.user)
                 } catch (exception: Exception) {
                     FileLog.w(TAG, "Error checking activity enabled for component:$cn", exception)
                     false

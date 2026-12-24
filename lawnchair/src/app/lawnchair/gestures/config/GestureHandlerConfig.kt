@@ -1,12 +1,12 @@
 package app.lawnchair.gestures.config
 
 import android.content.Context
-import android.content.pm.LauncherApps
 import android.graphics.Canvas
 import android.graphics.drawable.Icon
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.createBitmap
+import app.lawnchair.FrozenApps
 import app.lawnchair.gestures.handlers.GestureHandler
 import app.lawnchair.gestures.handlers.NoOpGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppDrawerGestureHandler
@@ -151,10 +151,9 @@ sealed class GestureHandlerConfig {
                         return fallback
                     }
 
-                    val launcherApps = context.getSystemService(LauncherApps::class.java)
-
                     return runBlocking(MODEL_EXECUTOR.asCoroutineDispatcher()) {
-                        val activityInfo = launcherApps.resolveActivity(
+                        val activityInfo = FrozenApps.resolveActivity(
+                            context,
                             AppInfo.makeLaunchIntent(componentName),
                             target.key.user,
                         ) ?: return@runBlocking fallback

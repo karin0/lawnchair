@@ -29,7 +29,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.LauncherActivityInfo;
-import android.content.pm.LauncherApps;
 import android.content.pm.PackageInstaller;
 import android.content.pm.ShortcutInfo;
 import android.database.Cursor;
@@ -87,6 +86,7 @@ import java.util.stream.Stream;
 import javax.inject.Inject;
 import javax.inject.Named;
 
+import app.lawnchair.FrozenApps;
 import app.lawnchair.LawnchairActivityCachingLogic;
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity;
 import app.lawnchair.icons.LawnchairIconProvider;
@@ -107,7 +107,6 @@ public class IconCache extends BaseIconCache {
     private final Predicate<ItemInfoWithIcon> mIsUsingFallbackOrNonDefaultIconCheck = w ->
             w.bitmap != null && (w.bitmap.isNullOrLowRes() || !isDefaultIcon(w.bitmap, w.user));
 
-    private final LauncherApps mLauncherApps;
     private final UserCache mUserManager;
     private final InstallSessionHelper mInstallSessionHelper;
     private final InstantAppResolver mInstantAppResolver;
@@ -131,7 +130,6 @@ public class IconCache extends BaseIconCache {
             DaggerSingletonTracker lifecycle) {
         super(context, dbFileName, MODEL_EXECUTOR.getLooper(),
                 idp.fillResIconDpi, idp.iconBitmapSize, true /* inMemoryCache */, iconProvider);
-        mLauncherApps = context.getSystemService(LauncherApps.class);
         mUserManager = userCache;
         mInstallSessionHelper = installSessionHelper;
         mIconPool = iconPool;
@@ -156,7 +154,6 @@ public class IconCache extends BaseIconCache {
         DaggerSingletonTracker lifecycle) {
         super(context, dbFileName, MODEL_EXECUTOR.getLooper(),
             idp.fillResIconDpi, Math.max(idp.iconBitmapSize, idp.allAppsIconBitmapSize), true /* inMemoryCache */, iconProvider);
-        mLauncherApps = context.getSystemService(LauncherApps.class);
         mUserManager = userCache;
         mInstallSessionHelper = installSessionHelper;
         mIconPool = iconPool;
@@ -192,7 +189,8 @@ public class IconCache extends BaseIconCache {
      */
     public synchronized void updateIconsForPkg(@NonNull final String packageName,
             @NonNull final UserHandle user) {
-        List<LauncherActivityInfo> apps = mLauncherApps.getActivityList(packageName, user);
+        List<LauncherActivityInfo> apps =
+                FrozenApps.getActivityList(context, packageName, user);
         if (Utilities.ATLEAST_V) {
             if (Flags.restoreArchivedAppIconsFromDb()
                     && apps.stream().anyMatch(app -> app.getApplicationInfo().isArchived)) {
@@ -410,7 +408,7 @@ public class IconCache extends BaseIconCache {
             }
         } else {
             Intent intent = info.getIntent();
-            getTitleAndIcon(info, () -> mLauncherApps.resolveActivity(intent, info.user),
+            getTitleAndIcon(info, () -> FrozenApps.resolveActivity(context, intent, info.user),
                     lookupFlag.withUsePackageIcon());
         }
     }

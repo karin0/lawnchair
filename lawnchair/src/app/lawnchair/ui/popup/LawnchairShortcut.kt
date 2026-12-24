@@ -22,6 +22,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
+import app.lawnchair.FrozenApps
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.override.CustomizeAppDialog
 import app.lawnchair.preferences2.PreferenceManager2
@@ -308,9 +309,7 @@ class LawnchairShortcut {
                 user = item.user
             }
             if (intent != null) {
-                val info: LauncherActivityInfo? =
-                    context.getSystemService(LauncherApps::class.java)
-                        ?.resolveActivity(intent, user)
+                val info = FrozenApps.resolveActivity(context, intent, user!!)
                 if (info != null && (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0) {
                     return info.componentName
                 }

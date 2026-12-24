@@ -215,6 +215,7 @@ public class AppInfo extends ItemInfoWithIcon implements WorkspaceItemFactory {
                 // LC-Ignored
             }
         }
+        info.setFrozen(!lai.getApplicationInfo().enabled);
         info.runtimeStatusFlags |= appInfo.isSystem() ? FLAG_SYSTEM_YES : FLAG_SYSTEM_NO;
         // LC-Note: keep what drawer categories need, read from the already loaded ApplicationInfo
         if (info instanceof AppInfo) {

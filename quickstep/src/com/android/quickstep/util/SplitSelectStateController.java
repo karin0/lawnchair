@@ -109,6 +109,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+import app.lawnchair.FrozenApps;
+
 /**
  * Represent data needed for the transient state when user has selected one app for split screen
  * and is in the process of either a) selecting a second app or b) exiting intention to invoke split
@@ -443,6 +445,11 @@ public class SplitSelectStateController {
             @PersistentSnapPosition int snapPosition, @Nullable InstanceId shellInstanceId) {
         TestLogging.recordEvent(
                 TestProtocol.SEQUENCE_MAIN, "launchSplitTasks");
+        if (!unfreeze(mSplitSelectDataHolder.getItemInfo())
+                || !unfreeze(mSplitSelectDataHolder.getSecondItemInfo())) {
+            cancelLaunch(callback);
+            return;
+        }
         final ActivityOptions options1 = ActivityOptions.makeBasic();
         if (freezeTaskList) {
             options1.setFreezeRecentTasksReordering();
@@ -558,6 +565,10 @@ public class SplitSelectStateController {
      * split and fullscreen tasks)
      */
     public void launchInitialAppFullscreen(Consumer<Boolean> callback) {
+        if (!unfreeze(mSplitSelectDataHolder.getItemInfo())) {
+            cancelLaunch(callback);
+            return;
+        }
         final ActivityOptions options1 = ActivityOptions.makeBasic();
         SplitSelectDataHolder.SplitLaunchData launchData =
                 mSplitSelectDataHolder.getFullscreenLaunchData();
@@ -586,6 +597,23 @@ public class SplitSelectStateController {
                     initialShortcut, optionsBundle, firstTaskId, null /* options2 */,
                     initialStagePosition, SNAP_TO_2_50_50, remoteTransition, instanceId);
         }
+    }
+
+    private boolean unfreeze(@Nullable ItemInfo itemInfo) {
+        return FrozenApps.unfreeze(mContainer.asContext(), itemInfo);
+    }
+
+    /**
+     * Ends the split selection like a launch that Shell rejects. The callback runs later as it does
+     * then, since a caller may launch from the start of an animation whose views it removes.
+     */
+    private void cancelLaunch(@Nullable Consumer<Boolean> callback) {
+        MAIN_EXECUTOR.post(() -> {
+            if (callback != null) {
+                callback.accept(false /*success*/);
+            }
+            resetState();
+        });
     }
 
     /**

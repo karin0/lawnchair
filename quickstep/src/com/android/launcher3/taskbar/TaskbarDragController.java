@@ -95,6 +95,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.function.Predicate;
 
+import app.lawnchair.FrozenApps;
+
 /**
  * Handles long click on Taskbar items to start a system drag and drop operation.
  */
@@ -359,7 +361,9 @@ public class TaskbarDragController extends DragController<BaseTaskbarContext> im
         // Pre-drag has ended, start the global system drag.
         if (mDisallowGlobalDrag
                 || mControllers.taskbarDesktopModeController
-                    .isInDesktopModeAndNotInOverview(mActivity.getDisplayId())) {
+                    .isInDesktopModeAndNotInOverview(mActivity.getDisplayId())
+                // Only an app that can be opened may leave the taskbar.
+                || !FrozenApps.unfreeze(mActivity, mDragObject.dragInfo)) {
             AbstractFloatingView.closeAllOpenViewsExcept(mActivity, TYPE_TASKBAR_ALL_APPS);
             return;
         }

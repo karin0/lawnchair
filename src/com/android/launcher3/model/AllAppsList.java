@@ -26,7 +26,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherActivityInfo;
-import android.content.pm.LauncherApps;
 import android.os.LocaleList;
 import android.os.UserHandle;
 import android.text.TextUtils;
@@ -61,6 +60,8 @@ import java.util.function.Predicate;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
+
+import app.lawnchair.FrozenApps;
 
 
 /**
@@ -162,6 +163,9 @@ public class AllAppsList {
 
     public void add(AppInfo info, LauncherActivityInfo activityInfo, boolean loadIcon) {
         if (!mAppFilter.shouldShowApp(info.componentName)) {
+            return;
+        }
+        if (activityInfo != null && !FrozenApps.isListed(activityInfo)) {
             return;
         }
         if (findAppInfo(info.componentName, info.user) != null) {
@@ -282,8 +286,8 @@ public class AllAppsList {
      */
     public List<LauncherActivityInfo> addPackage(
             Context context, String packageName, UserHandle user) {
-        List<LauncherActivityInfo> activities = context.getSystemService(LauncherApps.class)
-                .getActivityList(packageName, user);
+        List<LauncherActivityInfo> activities =
+                FrozenApps.getActivityList(context, packageName, user);
 
         for (LauncherActivityInfo info : activities) {
             add(new AppInfo(context, info, user), info);
@@ -342,8 +346,10 @@ public class AllAppsList {
         final ApiWrapper apiWrapper = ApiWrapper.INSTANCE.get(context);
         final UserCache userCache = UserCache.getInstance(context);
         final PackageManagerHelper pmHelper = PackageManagerHelper.INSTANCE.get(context);
-        final List<LauncherActivityInfo> matches = context.getSystemService(LauncherApps.class)
-                .getActivityList(packageName, user);
+        final List<LauncherActivityInfo> activities =
+                FrozenApps.getActivityList(context, packageName, user);
+        final List<LauncherActivityInfo> matches =
+                activities.stream().filter(FrozenApps::isListed).toList();
         if (matches.size() > 0) {
             // Find disabled/removed activities and remove them from data and add them
             // to the removed list.
@@ -397,7 +403,7 @@ public class AllAppsList {
             }
         }
 
-        return matches;
+        return activities;
     }
 
     /**

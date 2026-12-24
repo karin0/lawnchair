@@ -1,6 +1,7 @@
 package app.lawnchair.ui.preferences.destinations
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.util.Log
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lawnchair.FrozenApps
 import app.lawnchair.data.iconoverride.IconOverrideRepository
 import app.lawnchair.icons.picker.IconPickerItem
 import app.lawnchair.ui.preferences.LocalNavController
@@ -22,7 +24,6 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import app.lawnchair.ui.preferences.navigation.IconPicker
 import app.lawnchair.ui.util.OnResult
-import app.lawnchair.util.requireSystemService
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.R
 import com.android.launcher3.util.ComponentKey
@@ -39,7 +40,7 @@ fun SelectIconPreference(componentKey: ComponentKey) {
     val context = LocalContext.current
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     val label = remember(componentKey) {
-        resolveAppLabel(context.requireSystemService(), componentKey)
+        resolveAppLabel(context, componentKey)
     }
     val iconPacks by LocalPreferenceInteractor.current.iconPacks.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
@@ -117,17 +118,17 @@ fun SelectIconPreference(componentKey: ComponentKey) {
  * [LauncherApps.resolveActivity] can return null or throw for non-current users; fall back to
  * [LauncherApps.getActivityList] and finally the activity class name.
  */
-private fun resolveAppLabel(launcherApps: LauncherApps, componentKey: ComponentKey): String {
+private fun resolveAppLabel(context: Context, componentKey: ComponentKey): String {
     val componentName = componentKey.componentName
     val user = componentKey.user
     try {
         val intent = Intent().setComponent(componentName)
-        launcherApps.resolveActivity(intent, user)?.label?.toString()?.let { return it }
+        FrozenApps.resolveActivity(context, intent, user)?.label?.toString()?.let { return it }
     } catch (t: Throwable) {
         Log.w(TAG, "resolveActivity failed for $componentKey", t)
     }
     try {
-        val activities = launcherApps.getActivityList(componentName.packageName, user)
+        val activities = FrozenApps.getActivityList(context, componentName.packageName, user)
         activities
             .firstOrNull { it.componentName == componentName }
             ?.label

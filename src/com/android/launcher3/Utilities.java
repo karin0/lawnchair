@@ -31,7 +31,6 @@ import android.app.Person;
 import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.pm.LauncherActivityInfo;
-import android.content.pm.LauncherApps;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.res.Configuration;
@@ -108,6 +107,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Predicate;
 
+import app.lawnchair.FrozenApps;
 import app.lawnchair.icons.ExtendedBitmapDrawable;
 import app.lawnchair.preferences.PreferenceManager;
 
@@ -215,8 +215,8 @@ public final class Utilities {
             return activityInfo.getFullResIcon(appState.getIconCache());
         }
         if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) {
-            LauncherActivityInfo activityInfo = context.getSystemService(LauncherApps.class)
-                    .resolveActivity(info.getIntent(), info.user);
+            LauncherActivityInfo activityInfo = FrozenApps.resolveActivity(
+                    context, info.getIntent(), info.user);
             outObj[0] = activityInfo;
             if (Utilities.ATLEAST_S) {
                 return activityInfo == null ? null
@@ -775,7 +775,9 @@ public final class Utilities {
 
         Drawable badge = null;
         if ((info instanceof ItemInfoWithIcon iiwi) && !iiwi.getMatchingLookupFlag().useLowRes()) {
-            badge = iiwi.bitmap.getBadgeDrawable(context, useTheme, getIconShapeOrNull(context));
+            badge = iiwi.isFrozen()
+                    ? FrozenApps.newBadge(context, useTheme, getIconShapeOrNull(context))
+                    : iiwi.bitmap.getBadgeDrawable(context, useTheme, getIconShapeOrNull(context));
         }
 
         if (info instanceof PendingAddShortcutInfo) {
@@ -783,8 +785,8 @@ public final class Utilities {
                     ((PendingAddShortcutInfo) info).getActivityInfo(context);
             mainIcon = activityInfo.getFullResIcon(appState.getIconCache());
         } else if (info.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) {
-            LauncherActivityInfo activityInfo = context.getSystemService(LauncherApps.class)
-                    .resolveActivity(info.getIntent(), info.user);
+            LauncherActivityInfo activityInfo = FrozenApps.resolveActivity(
+                    context, info.getIntent(), info.user);
             if (activityInfo == null) {
                 return null;
             }

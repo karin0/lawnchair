@@ -16,6 +16,7 @@
 
 package com.android.launcher3.model.data;
 
+import static com.android.launcher3.icons.BitmapInfo.FLAG_NO_BADGE;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 
 import android.content.Context;
@@ -36,6 +37,7 @@ import com.android.launcher3.logging.FileLog;
 import com.android.launcher3.pm.PackageInstallInfo;
 import com.android.launcher3.util.ApiWrapper;
 
+import app.lawnchair.FrozenApps;
 import app.lawnchair.preferences.PreferenceManager;
 
 /**
@@ -138,6 +140,13 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
      * Flag indicating whether the package related to the item & user supports multiple instances.
      */
     public static final int FLAG_SUPPORTS_MULTI_INSTANCE = 1 << 16;
+
+    /**
+     * Flag indicating that the app is disabled and is enabled when it is opened, see
+     * {@link FrozenApps}. It is not part of {@link #FLAG_DISABLED_MASK}, since the item can be
+     * opened as usual.
+     */
+    public static final int FLAG_FROZEN = 1 << 17;
 
     /**
      * Status associated with the system state of the underlying item. This is calculated every
@@ -301,6 +310,20 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         return (runtimeStatusFlags & FLAG_NOT_RESIZEABLE) != 0;
     }
 
+    /** Sets whether the app of this item is frozen, see {@link #FLAG_FROZEN}. */
+    public void setFrozen(boolean frozen) {
+        if (frozen) {
+            runtimeStatusFlags |= FLAG_FROZEN;
+        } else {
+            runtimeStatusFlags &= ~FLAG_FROZEN;
+        }
+    }
+
+    /** Returns whether the app of this item is frozen, see {@link #FLAG_FROZEN}. */
+    public boolean isFrozen() {
+        return (runtimeStatusFlags & FLAG_FROZEN) != 0;
+    }
+
     /** Creates an intent to that launches the app store at this app's page. */
     @Nullable
     public Intent getMarketIntent(Context context) {
@@ -352,6 +375,10 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         }
         FastBitmapDrawable drawable = bitmap.newIcon(
                 context, creationFlags, Utilities.getIconShapeOrNull(context));
+        if (isFrozen() && (creationFlags & FLAG_NO_BADGE) == 0) {
+            drawable.setBadge(FrozenApps.newBadge(context, (creationFlags & FLAG_THEMED) != 0,
+                    Utilities.getIconShapeOrNull(context)));
+        }
         drawable.setDisabled(isDisabled());
         return drawable;
     }

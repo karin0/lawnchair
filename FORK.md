@@ -6,6 +6,8 @@ Upstream edits its search code regularly, so a change of this fork goes into a n
 
 ## Building
 
+The release build has its own application id, so that it can be installed beside the official one.
+
 The build needs JDK 21, an Android SDK with the platform and build tools that `build.gradle` names, and the submodules.
 
 ```bash

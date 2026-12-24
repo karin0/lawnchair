@@ -236,7 +236,7 @@ android {
         }
 
         release {
-            resValue("string", "derived_app_name", "Lawnchair")
+            resValue("string", "derived_app_name", "Lunachair")
             minifyEnabled true
             shrinkResources true
             pseudoLocalesEnabled false
@@ -267,7 +267,7 @@ android {
         }
 
         github {
-            applicationId 'app.lawnchair'
+            applicationId 'io.github.karin0.lawnchair'
             dimension "channel"
         }
 

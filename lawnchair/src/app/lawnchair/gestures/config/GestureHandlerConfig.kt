@@ -71,11 +71,15 @@ sealed class GestureHandlerConfig {
 
     @Serializable
     @SerialName("noOp")
-    data object NoOp : Simple(R.string.gesture_handler_no_op, ::NoOpGestureHandler)
+    data object NoOp : Simple(R.string.gesture_handler_no_op, ::NoOpGestureHandler) {
+        override val iconRes = R.drawable.ic_block_no_shadow
+    }
 
     @Serializable
     @SerialName("sleep")
-    data object Sleep : Simple(R.string.gesture_handler_sleep, ::SleepGestureHandler)
+    data object Sleep : Simple(R.string.gesture_handler_sleep, ::SleepGestureHandler) {
+        override val iconRes = R.drawable.ic_sleep
+    }
 
     @Serializable
     @SerialName("recents")

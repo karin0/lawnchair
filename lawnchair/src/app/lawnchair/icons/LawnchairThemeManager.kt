@@ -2,6 +2,7 @@ package app.lawnchair.icons
 
 import android.content.Context
 import android.util.Log
+import app.lawnchair.gestures.ui.GestureShortcutIcon
 import app.lawnchair.icons.shape.IconShape
 import app.lawnchair.icons.shape.PathShapeDelegate
 import app.lawnchair.preferences.PreferenceChangeListener
@@ -117,6 +118,7 @@ constructor(
     }
 
     override fun verifyIconState() {
+        GestureShortcutIcon.refresh(context)
         val newState = parseIconStateV2(iconState)
         if (newState == iconState) return
         iconState = newState

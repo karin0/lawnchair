@@ -24,6 +24,7 @@ import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.util.Log
+import app.lawnchair.gestures.ui.GestureShortcutIcon
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.icons.BaseIconFactory.IconOptions
 import com.android.launcher3.icons.cache.BaseIconCache
@@ -54,6 +55,7 @@ class CacheableShortcutInfo(val shortcutInfo: ShortcutInfo, val appInfo: Applica
             if (!true) {
                 return null
             }
+            GestureShortcutIcon.load(context, shortcutInfo)?.let { return it }
             try {
                 return context
                     .getSystemService(LauncherApps::class.java)

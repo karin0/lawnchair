@@ -88,6 +88,7 @@ import javax.inject.Named;
 
 import app.lawnchair.FrozenApps;
 import app.lawnchair.LawnchairActivityCachingLogic;
+import app.lawnchair.gestures.ui.GestureShortcutIcon;
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity;
 import app.lawnchair.icons.LawnchairIconProvider;
 
@@ -310,12 +311,7 @@ public class IconCache extends BaseIconCache {
     public <T extends ItemInfoWithIcon> void getShortcutIcon(T info, CacheableShortcutInfo si,
             @NonNull Predicate<T> fallbackIconCheck) {
         UserHandle user = CacheableShortcutCachingLogic.INSTANCE.getUser(si);
-        BitmapInfo bitmapInfo = cacheLocked(
-                CacheableShortcutCachingLogic.INSTANCE.getComponent(si),
-                user,
-                () -> si,
-                CacheableShortcutCachingLogic.INSTANCE,
-                DEFAULT_LOOKUP_FLAG.withSkipAddToMemCache().withThemeIcon()).bitmap;
+        BitmapInfo bitmapInfo = getShortcutEntry(si, DEFAULT_LOOKUP_FLAG.withThemeIcon()).bitmap;
         if (bitmapInfo.isNullOrLowRes()) {
             bitmapInfo = getDefaultIcon(user);
         }
@@ -327,6 +323,26 @@ public class IconCache extends BaseIconCache {
         info.bitmap = LawnchairShortcutActivity.Companion.shouldSkipShortcutBadge(context, si.getShortcutInfo())
             ? bitmapInfo.withFlags(FlagOp.NO_OP)
             : bitmapInfo.withBadgeInfo(getShortcutInfoBadge(si.getShortcutInfo()));
+    }
+
+    /**
+     * Returns the entry for the shortcut. The DB may hold a gesture shortcut in earlier theme
+     * colors, so these are always drawn.
+     */
+    private synchronized CacheEntry getShortcutEntry(CacheableShortcutInfo si,
+            CacheLookupFlag lookupFlag) {
+        CacheableShortcutCachingLogic logic = CacheableShortcutCachingLogic.INSTANCE;
+        ComponentName componentName = logic.getComponent(si);
+        UserHandle user = logic.getUser(si);
+        if (!GestureShortcutIcon.isAvailable(context, si.getShortcutInfo())) {
+            return cacheLocked(componentName, user, () -> si, logic,
+                    lookupFlag.withSkipAddToMemCache());
+        }
+        CacheEntry entry = new CacheEntry();
+        loadFallbackIcon(si, entry, logic, lookupFlag, /* usePackageTitle= */ false,
+                componentName, user);
+        loadFallbackTitle(si, entry, logic, user);
+        return entry;
     }
 
     /**
@@ -397,10 +413,7 @@ public class IconCache extends BaseIconCache {
                 return;
             }
             ShortcutInfo si = sis.getFirst();
-            CacheEntry entry = cacheLocked(sk.componentName, sk.user,
-                    () -> new CacheableShortcutInfo(si, context),
-                    CacheableShortcutCachingLogic.INSTANCE,
-                    lookupFlag.withSkipAddToMemCache());
+            CacheEntry entry = getShortcutEntry(new CacheableShortcutInfo(si, context), lookupFlag);
             applyCacheEntry(entry, info);
 
             if (!LawnchairShortcutActivity.Companion.shouldSkipShortcutBadge(context, si)) {

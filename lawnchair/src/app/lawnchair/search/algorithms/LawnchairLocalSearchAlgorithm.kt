@@ -35,13 +35,18 @@ import com.android.launcher3.R
 import com.android.launcher3.allapps.BaseAllAppsAdapter
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.search.SearchCallback
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onEmpty
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +70,8 @@ class LawnchairLocalSearchAlgorithm(context: Context) : LawnchairSearchAlgorithm
         WebSuggestionProvider,
     )
 
+    private val lastResults = ConcurrentHashMap<SearchProvider, List<SearchResult>>()
+
     override fun onAppsUpdated(apps: List<AppInfo>) = LabelSearch.INSTANCE.get(context).prepare(apps)
 
     override fun doSearch(query: String, callback: SearchCallback<BaseAllAppsAdapter.AdapterItem>) {
@@ -78,28 +85,23 @@ class LawnchairLocalSearchAlgorithm(context: Context) : LawnchairSearchAlgorithm
                     val appResults = appSearchProvider.search(context, query, visibleApps)
                     appResults + shortcutSearchProvider.search(context, query, visibleApps, appResults)
                 }
-                // Each provider flow starts by emitting an empty list so that combine() can
-                // produce a first value without waiting for the slowest provider (e.g. web
-                // suggestions blocked on a network roundtrip, or contacts/files with no
-                // timeout). App and shortcut matches come from the local index, so this
-                // lets them appear immediately and then be augmented as providers complete.
-                // See issue #7325 (symptom 1: results gated behind the slowest provider).
                 val nonAppProvidersFlow = combine(
-                    searchProviders.map { provider ->
-                        provider.search(context, query).onStart { emit(emptyList()) }
-                    },
-                ) { resultsArray ->
-                    resultsArray.toList().flatten()
-                }
+                    searchProviders.map { it.searchKeepingLastResults(query) },
+                ) { answers ->
+                    ProviderAnswer(answers.flatMap { it.results }, answers.all { it.isForQuery })
+                }.distinctUntilChanged()
 
-                labelResultsFlow.combine(nonAppProvidersFlow, ::Pair).collect { (labelResults, nonAppResults) ->
+                labelResultsFlow.combine(nonAppProvidersFlow, ::Pair).collect { (labelResults, nonAppAnswer) ->
                     val calcResult = CalculatorSearchProvider.search(context, query)
                         .firstOrNull()
 
-                    val allResults = labelResults + (calcResult ?: emptyList()) + nonAppResults + generateActionResults(query)
+                    val allResults = labelResults + (calcResult ?: emptyList()) + nonAppAnswer.results + generateActionResults(query)
 
                     val searchTargets = translateToSearchTargets(allResults)
-                    setFirstItemQuickLaunch(searchTargets)
+                    // The enter key must not open a result of the previous query.
+                    if (labelResults.isNotEmpty() || nonAppAnswer.isForQuery) {
+                        setFirstItemQuickLaunch(searchTargets)
+                    }
                     val adapterItems = transformSearchResults(searchTargets)
                     withContext(Dispatchers.Main) {
                         callback.onSearchResult(query, ArrayList(adapterItems))
@@ -109,9 +111,22 @@ class LawnchairLocalSearchAlgorithm(context: Context) : LawnchairSearchAlgorithm
         }
     }
 
+    /**
+     * Starts with the results of the previous query, so that app matches appear without waiting for
+     * a slow provider, and the section of that provider does not vanish and return on each key.
+     */
+    private fun SearchProvider.searchKeepingLastResults(query: String): Flow<ProviderAnswer> = search(context, query)
+        .onEmpty { emit(emptyList()) }
+        .onEach { lastResults[this@searchKeepingLastResults] = it }
+        .map { ProviderAnswer(it, isForQuery = true) }
+        .onStart { emit(ProviderAnswer(lastResults[this@searchKeepingLastResults].orEmpty(), isForQuery = false)) }
+
+    private data class ProviderAnswer(val results: List<SearchResult>, val isForQuery: Boolean)
+
     override fun doZeroStateSearch(callback: SearchCallback<BaseAllAppsAdapter.AdapterItem>) {
         modelRetryJob?.cancel()
         currentJob?.cancel()
+        lastResults.clear()
 
         val prefs = PreferenceManager.getInstance(context)
         val historyEnabled = prefs.searchResulRecentSuggestion.get()
@@ -149,6 +164,7 @@ class LawnchairLocalSearchAlgorithm(context: Context) : LawnchairSearchAlgorithm
     override fun cancel(interruptActiveRequests: Boolean) {
         modelRetryJob?.cancel()
         currentJob?.cancel()
+        if (interruptActiveRequests) lastResults.clear()
     }
 
     private fun generateActionResults(query: String): List<SearchResult.Action> {

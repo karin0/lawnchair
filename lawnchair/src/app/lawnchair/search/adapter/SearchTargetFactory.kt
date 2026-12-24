@@ -44,7 +44,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
-import java.util.UUID
 import okio.ByteString
 
 class SearchTargetFactory(
@@ -100,8 +99,7 @@ class SearchTargetFactory(
     ): SearchTargetCompat {
         val result = calculation.result
         val equation = calculation.equation
-        val uuid = UUID.randomUUID().toString()
-        val id = "calculator:$uuid"
+        val id = "calculator:$equation"
         val bitmap = createSmallSearchResultBitmap(context, R.drawable.calculator)
         val action = SearchActionCompat.Builder(id, result)
             .setIcon(Icon.createWithAdaptiveBitmap(bitmap))
@@ -196,7 +194,7 @@ class SearchTargetFactory(
 
     internal fun createMarketSearchTarget(query: String): SearchTargetCompat? {
         val marketSearchComponent = SearchLinksTarget.resolveMarketSearchActivity(context) ?: return null
-        val id = "marketSearch:$query"
+        val id = "marketSearch"
         val action = SearchActionCompat.Builder(
             id,
             context.getString(R.string.all_apps_search_market_message),
@@ -223,7 +221,7 @@ class SearchTargetFactory(
         @DrawableRes providerIconRes: Int,
         tintIcon: Boolean = false,
     ): SearchTargetCompat {
-        val id = "browser:$query:$providerName"
+        val id = "browser:$providerName"
         val browserIntent = Intent(Intent.ACTION_VIEW, searchUrl.toUri())
         val title = context.getString(R.string.all_apps_search_on_web_message, providerName)
 

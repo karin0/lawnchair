@@ -8,6 +8,7 @@ import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
 import android.view.View
 import app.lawnchair.allapps.views.SearchItemBackground
+import app.lawnchair.allapps.views.SearchResultView.Companion.EXTRA_QUICK_LAUNCH
 import app.lawnchair.search.LawnchairSearchAdapterProvider
 import com.android.launcher3.R
 import com.android.launcher3.allapps.BaseAllAppsAdapter
@@ -23,9 +24,13 @@ data class SearchAdapterItem(
     }
 
     override fun isContentSame(other: BaseAllAppsAdapter.AdapterItem): Boolean {
-        if (other !is SearchAdapterItem) return false
-        return other.searchTarget == searchTarget &&
-            other.viewType == viewType
+        return other is SearchAdapterItem &&
+            other.viewType == viewType &&
+            other.background === background &&
+            // The list drops the highlighted item on each update, and binding it sets it again.
+            !searchTarget.isQuickLaunch &&
+            !other.searchTarget.isQuickLaunch &&
+            other.searchTarget.isShownAs(searchTarget)
     }
 
     fun setRippleEffect(child: View) {
@@ -40,6 +45,14 @@ data class SearchAdapterItem(
     }
 
     companion object {
+
+        private val SearchTargetCompat.isQuickLaunch get() = extras.getBoolean(EXTRA_QUICK_LAUNCH, false)
+
+        /** Compares two targets of the same id, whose bundles and shortcuts only have identity equality. */
+        private fun SearchTargetCompat.isShownAs(other: SearchTargetCompat): Boolean = searchAction == other.searchAction &&
+            searchAction?.subtitle == other.searchAction?.subtitle &&
+            (searchAction?.intent?.filterEquals(other.searchAction?.intent) ?: true) &&
+            shortcutInfo?.lastChangedTimestamp == other.shortcutInfo?.lastChangedTimestamp
 
         fun createAdapterItem(
             target: SearchTargetCompat,

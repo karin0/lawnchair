@@ -14,6 +14,7 @@ import app.lawnchair.search.algorithms.engine.ContactsSectionBuilder
 import app.lawnchair.search.algorithms.engine.EmptyStateSectionBuilder
 import app.lawnchair.search.algorithms.engine.FilesSectionBuilder
 import app.lawnchair.search.algorithms.engine.HistorySectionBuilder
+import app.lawnchair.search.algorithms.engine.LabelSearch
 import app.lawnchair.search.algorithms.engine.SearchProvider
 import app.lawnchair.search.algorithms.engine.SearchResult
 import app.lawnchair.search.algorithms.engine.SearchSettingsSectionBuilder
@@ -32,6 +33,7 @@ import app.lawnchair.search.algorithms.engine.provider.web.WebSuggestionProvider
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.R
 import com.android.launcher3.allapps.BaseAllAppsAdapter
+import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.search.SearchCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,18 +65,23 @@ class LawnchairLocalSearchAlgorithm(context: Context) : LawnchairSearchAlgorithm
         WebSuggestionProvider,
     )
 
+    override fun onAppsUpdated(apps: List<AppInfo>) = LabelSearch.INSTANCE.get(context).prepare(apps)
+
     override fun doSearch(query: String, callback: SearchCallback<BaseAllAppsAdapter.AdapterItem>) {
         modelRetryJob?.cancel()
         modelRetryJob = appState.model.runWhenModelLoaded(coroutineScope) { apps ->
-            val appResults = appSearchProvider.search(context, query, apps)
-            val shortcutResults = shortcutSearchProvider.search(context, appResults)
+            val visibleApps = appSearchProvider.visibleApps(context, query, apps)
 
             currentJob?.cancel()
             currentJob = coroutineScope.launch {
+                val labelResultsFlow = LabelSearch.INSTANCE.get(context).revision.map {
+                    val appResults = appSearchProvider.search(context, query, visibleApps)
+                    appResults + shortcutSearchProvider.search(context, query, visibleApps, appResults)
+                }
                 // Each provider flow starts by emitting an empty list so that combine() can
                 // produce a first value without waiting for the slowest provider (e.g. web
                 // suggestions blocked on a network roundtrip, or contacts/files with no
-                // timeout). App and shortcut matches are computed synchronously above, so this
+                // timeout). App and shortcut matches come from the local index, so this
                 // lets them appear immediately and then be augmented as providers complete.
                 // See issue #7325 (symptom 1: results gated behind the slowest provider).
                 val nonAppProvidersFlow = combine(
@@ -84,11 +92,11 @@ class LawnchairLocalSearchAlgorithm(context: Context) : LawnchairSearchAlgorithm
                     resultsArray.toList().flatten()
                 }
 
-                nonAppProvidersFlow.collect { nonAppResults ->
+                labelResultsFlow.combine(nonAppProvidersFlow, ::Pair).collect { (labelResults, nonAppResults) ->
                     val calcResult = CalculatorSearchProvider.search(context, query)
                         .firstOrNull()
 
-                    val allResults = appResults + shortcutResults + (calcResult ?: emptyList()) + nonAppResults + generateActionResults(query)
+                    val allResults = labelResults + (calcResult ?: emptyList()) + nonAppResults + generateActionResults(query)
 
                     val searchTargets = translateToSearchTargets(allResults)
                     setFirstItemQuickLaunch(searchTargets)

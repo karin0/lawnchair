@@ -73,7 +73,7 @@ data object SettingsSectionBuilder : SectionBuilder {
 
         val targets = mutableListOf<SearchTargetCompat>()
         targets.add(factory.createHeaderTarget(context.getString(R.string.all_apps_search_result_settings_entry_from_device)))
-        targets.addAll(settings.mapNotNull { factory.createSettingsTarget(it.data) })
+        targets.addAll(settings.map { factory.createSettingsTarget(it.data) })
         targets.add(factory.createHeaderTarget(SPACE))
         return targets
     }
@@ -206,6 +206,10 @@ data object AppsAndShortcutsSectionBuilder : SectionBuilder {
             targets.addAll(shortcuts.map { factory.createShortcutTarget(it.data) })
         } else {
             targets.addAll(apps.map { factory.createAppSearchTarget(it.data, asRow = false) })
+            if (shortcuts.isNotEmpty()) {
+                targets.add(factory.createHeaderTarget(SPACE))
+                targets.addAll(shortcuts.map { factory.createShortcutTarget(it.data) })
+            }
         }
         targets.add(factory.createHeaderTarget(SPACE))
 

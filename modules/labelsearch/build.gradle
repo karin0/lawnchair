@@ -1,0 +1,71 @@
+import javax.inject.Inject
+
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+android {
+    namespace 'app.lawnchair.labelsearch'
+}
+
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors = true
+    }
+}
+
+configurations {
+    dictionary {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    implementation libs.kuromoji.ipadic
+    implementation libs.pinyin4j
+    dictionary libs.kuromoji.ipadic
+
+    testImplementation libs.junit
+}
+
+/**
+ * Ships the dictionary of kuromoji as assets, since the app excludes the Java resources that
+ * kuromoji would read it from, along with the license notice of the dictionary.
+ */
+abstract class ExtractDictionary extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    abstract ConfigurableFileCollection getJar()
+
+    @OutputDirectory
+    abstract DirectoryProperty getAssets()
+
+    @Inject
+    abstract ArchiveOperations getArchives()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void extract() {
+        files.sync {
+            from(archives.zipTree(jar.singleFile)) {
+                include '**/*.bin', 'META-INF/NOTICE.md'
+                eachFile { path = "ipadic/$name" }
+            }
+            includeEmptyDirs = false
+            into assets
+        }
+    }
+}
+
+def extractDictionary = tasks.register('extractDictionary', ExtractDictionary) {
+    jar.from(configurations.dictionary)
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(extractDictionary) { it.assets }
+    }
+}

@@ -30,6 +30,7 @@ import com.android.app.search.LayoutType.WIDGET_LIVE
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.Utilities
 import com.android.launcher3.allapps.BaseAllAppsAdapter
+import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.search.SearchAlgorithm
 import com.android.launcher3.search.SearchCallback
 
@@ -210,6 +211,8 @@ sealed class LawnchairSearchAlgorithm(
         index == indices.last() -> bottomBackground
         else -> centerBackground
     }
+
+    open fun onAppsUpdated(apps: List<AppInfo>) {}
 
     open fun doZeroStateSearch(callback: SearchCallback<BaseAllAppsAdapter.AdapterItem>) {
         // Default implementation is to clear results.

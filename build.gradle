@@ -192,6 +192,7 @@ android {
         "META-INF/services/**",
         "META-INF/com/**",
         "META-INF/licenses/**",
+        "META-INF/*.md",
         "META-INF/AL2.0",
         "META-INF/LGPL2.1",
     ]
@@ -463,6 +464,7 @@ dependencies {
     implementation libs.kdrag0n.colorkt
     implementation libs.coil.compose
     implementation libs.xdrop.fuzzywuzzy
+    implementation projects.modules.labelsearch
 
     implementation libs.bundles.opto
     implementation libs.androidx.datastore.preferences
@@ -514,7 +516,7 @@ spotless {
         removeUnusedImports()
     }
     kotlin {
-        target("lawnchair/src/**/*.kt")
+        target("lawnchair/src/**/*.kt", "modules/labelsearch/src/**/*.kt")
         ktlint(libs.ktlint.get().version).customRuleSets([
             libs.composeRules.get().toString()
         ]).editorConfigOverride([
@@ -535,6 +537,7 @@ licensee {
     allowUrl("https://github.com/patrykmichalik/opto/blob/master/LICENSE")
     allowUrl("https://github.com/RikkaApps/HiddenApiRefinePlugin/blob/main/LICENSE")
     allowUrl("https://opensource.org/licenses/mit-license.php")
+    allowUrl("http://opensource.org/licenses/bsd-license.html")
 
     bundleAndroidAsset = true
     androidAssetReportPath = 'licenses.json'

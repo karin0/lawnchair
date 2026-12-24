@@ -2,7 +2,6 @@ package app.lawnchair.search.adapter
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -45,7 +44,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
-import java.util.Locale
 import java.util.UUID
 import okio.ByteString
 
@@ -161,28 +159,12 @@ class SearchTargetFactory(
         )
     }
 
-    fun createSettingsTarget(info: SettingInfo): SearchTargetCompat? {
-        val id = "_${info.id}"
-
-        val intent = Intent(info.action)
-        if (info.requiresUri) {
-            intent.data = Uri.fromParts("package", context.packageName, null)
-        }
-
-        if (intent.resolveActivity(context.packageManager) == null) {
-            Log.w("SettingSearch", "No activity found to handle intent: $intent")
-            return null
-        }
-
-        if (!SettingsTarget.hasRequiredPermissions(context, intent)) {
-            Log.w("SettingSearch", "App does not have required permissions for intent: $intent")
-            return null
-        }
-
+    fun createSettingsTarget(info: SettingInfo): SearchTargetCompat {
+        val id = "setting:${info.action}"
         val bitmap = createSmallSearchResultBitmap(context, R.drawable.ic_setting)
-        val actionBuilder = SearchActionCompat.Builder(id, SettingsTarget.formatSettingTitle(info.name))
+        val actionBuilder = SearchActionCompat.Builder(id, info.name)
             .setIcon(Icon.createWithAdaptiveBitmap(bitmap))
-            .setIntent(intent)
+            .setIntent(Intent(info.action))
             .build()
 
         return createSearchTarget(
@@ -525,24 +507,6 @@ object SearchLinksTarget {
         val packageName = resolveInfo.activityInfo.packageName
         val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return null
         return ComponentKey(launchIntent.component, Process.myUserHandle())
-    }
-}
-
-object SettingsTarget {
-    fun hasRequiredPermissions(context: Context, intent: Intent): Boolean {
-        val packageManager = context.packageManager
-        val resolveInfo = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        return resolveInfo?.activityInfo?.exported == true
-    }
-
-    fun formatSettingTitle(rawTitle: String?): String {
-        return rawTitle?.replace('_', ' ')
-            ?.replace("ACTION", "")
-            ?.lowercase()
-            ?.split(' ')
-            ?.joinToString(" ") {
-                it.replaceFirstChar { char -> char.uppercase(Locale.ROOT) }
-            }.orEmpty()
     }
 }
 

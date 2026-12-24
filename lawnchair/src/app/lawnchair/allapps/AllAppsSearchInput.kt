@@ -449,6 +449,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     }
 
     override fun onAppsUpdated() {
+        searchAlgorithm?.onAppsUpdated(appsView.appsStore.apps.asList())
         searchBarController.refreshSearchResult()
     }
 

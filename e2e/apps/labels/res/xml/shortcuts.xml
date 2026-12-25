@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="memo" android:shortcutShortLabel="@string/memo">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="$package" android:targetClass="$package.Main" />
+    </shortcut>
+    <shortcut android:shortcutId="scan" android:shortcutShortLabel="@string/scan">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="$package" android:targetClass="$package.Main" />
+    </shortcut>
+    <shortcut android:shortcutId="pay" android:shortcutShortLabel="@string/pay">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="$package" android:targetClass="$package.Main" />
+    </shortcut>
+</shortcuts>

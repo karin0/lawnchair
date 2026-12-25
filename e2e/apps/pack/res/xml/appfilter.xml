@@ -1,0 +1,3 @@
+<resources>
+    <item component="ComponentInfo{test.ice.a/test.ice.Main}" drawable="green" />
+</resources>

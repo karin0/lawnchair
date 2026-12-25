@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="shortcut" android:shortcutShortLabel="@string/shortcut">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="$package" android:targetClass="test.ice.Main" />
+    </shortcut>
+</shortcuts>

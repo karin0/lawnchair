@@ -36,6 +36,24 @@ echo 'sdk.dir=/path/to/android-sdk' > local.properties
 
 These tasks must pass before a commit, and `./gradlew spotlessApply` fixes the formatting. The release variant is the one to check, since only it runs R8. The build signs the APK with the key that `keystore.properties` describes, and falls back to the debug key of the machine without that file, so an APK built without it cannot update one signed with another key.
 
+## End-to-end tests
+
+`e2e/` runs the release build in an Android emulator and checks search, frozen apps and the shortcuts to launcher actions. Run it before installing a build that changes one of them, and after rebasing onto a new upstream release.
+
+It needs [uv](https://docs.astral.sh/uv/), KVM, the command-line tools of the Android SDK that `local.properties` points to, about 12 GB of free memory, and `JAVA_HOME` set to JDK 21.
+
+```bash
+cd e2e
+uv run create_avd.py  # once
+uv run pytest
+```
+
+- `create_avd.py` downloads the emulator and creates the virtual device in `~/.cache/lawnchair-emu`, which takes about 12 GB. Everything there can be created again, so delete the directory to start over, for example after changing the Android release in the script.
+- The suite takes about four minutes. It starts three copies of the virtual device and discards them afterwards. It saves a screenshot, the system log and the threads of the launcher for each failed test in `e2e/out`.
+- `uv run pytest --apk=<path>` tests another APK than the last release build.
+- The tests set the launcher up the way QuickSwitch does, with the privileged permissions and as the provider of the recent apps screen, since app pairs only open with both.
+- After changing the tests, `uv run ruff format --check`, `uv run ruff check` and `uv run pyright` must pass.
+
 ## Commit series
 
 Keep the commits of the fork few and complete, since each one is replayed on every upstream release. Fold a correction into the commit that introduced the code, and add a commit only for a change with a purpose of its own.

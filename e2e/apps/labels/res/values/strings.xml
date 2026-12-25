@@ -1,0 +1,5 @@
+<resources>
+    <string name="memo">新規メモ</string>
+    <string name="scan">扫一扫</string>
+    <string name="pay">付款码</string>
+</resources>
